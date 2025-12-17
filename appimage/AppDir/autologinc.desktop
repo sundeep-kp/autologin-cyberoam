@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=AutoLoginC
+Exec=autologinc
+Icon=autologinc
+Categories=Network;
+Terminal=false

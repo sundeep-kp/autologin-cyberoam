@@ -1,0 +1,46 @@
+#!/bin/bash
+set -e
+
+APPDIR="$(dirname "$(readlink -f "$0")")"
+INSTALL="$HOME/.local/share/autologinc"
+DAEMON="$INSTALL/autologin.sh"
+STATE="$INSTALL/state"
+
+mkdir -p "$INSTALL"
+
+# --- install daemon if missing ---
+if [ ! -f "$DAEMON" ]; then
+    cp "$APPDIR/usr/bin/autologin.sh" "$DAEMON"
+    chmod +x "$DAEMON"
+fi
+
+# --- start daemon if not running ---
+if ! pgrep -f "$DAEMON" >/dev/null; then
+    nohup "$DAEMON" >/dev/null 2>&1 &
+    sleep 1
+fi
+
+# --- read state safely ---
+if [ -f "$STATE" ]; then
+    STATE_VAL="$(cat "$STATE")"
+else
+    STATE_VAL="NO_CONFIG"
+fi
+
+# --- QoS-based GUI decision ---
+case "$STATE_VAL" in
+    NO_CONFIG|BAD_CONFIG|AUTH_FAILED)
+        # critical states: always show GUI
+        exec "$APPDIR/usr/bin/autologinc-gui"
+        ;;
+esac
+
+# If we reached here, state is OK or PAUSED
+# Open dashboard ONLY if user explicitly launched the app
+# (i.e. we have a GUI session)
+if [ -n "$DISPLAY" ]; then
+    exec "$APPDIR/usr/bin/autologinc-gui"
+fi
+
+# Otherwise, background/autostart path
+exit 0
